@@ -19,6 +19,10 @@ from requests.adapters import Retry, HTTPAdapter
 from time import sleep
 
 
+class NoLoTSSError(Exception):
+    pass
+
+
 # Source - https://stackoverflow.com/a/10840586
 # Posted by Matt, modified by community. See post 'Timeline' for change history
 # Retrieved 2026-10-22, License - CC BY-SA 3.0
@@ -1232,7 +1236,7 @@ def construct_delay_cal_csv_lotss(
         logging.critical(
             "LoTSS and LBCS coverage exists, but no matches found. This indicates something went wrong, please check your catalogues.\n Most likely LoTSS coverage only partially covers your pointing. You can re-run with --continue_no_lotss to ignore your LoTSS catalogue."
         )
-        raise ValueError(
+        raise NoLoTSSError(
             "LoTSS and LBCS coverage exists, but no matches found. This indicates something went wrong, please check your catalogues.\n Most likely LoTSS coverage only partially covers your pointing. You can re-run with --continue_no_lotss to ignore your LoTSS catalogue."
         )
     else:
@@ -1466,18 +1470,26 @@ def generate_catalogues(
     if len(Table.read(lotss_catalogue)) == 0 and continue_no_lotss:
         construct_delay_cal_csv_nolotss(RATar, DECTar, lbcs_catalogue, delay_cals_file)
     else:
-        construct_delay_cal_csv_lotss(
-            RATar,
-            DECTar,
-            lotss_catalogue,
-            lbcs_catalogue,
-            delay_cals_file,
-            match_tolerance,
-        )
+        try:
+            construct_delay_cal_csv_lotss(
+                RATar,
+                DECTar,
+                lotss_catalogue,
+                lbcs_catalogue,
+                delay_cals_file,
+                match_tolerance,
+            )
+        except NoLoTSSError:
+            if not continue_no_lotss:
+                raise
+            else:
+                construct_delay_cal_csv_nolotss(
+                    RATar, DECTar, lbcs_catalogue, delay_cals_file
+                )
 
-    construct_image_catalogue(
-        RATar, DECTar, im_radius, lotss_result_file, lotss_catalogue, image_limit_Jy
-    )
+        construct_image_catalogue(
+            RATar, DECTar, im_radius, lotss_result_file, lotss_catalogue, image_limit_Jy
+        )
 
     gaia_quasar_match(delay_cals_file)
     ps_match(delay_cals_file)
