@@ -1420,7 +1420,7 @@ def generate_catalogues(
         sleep(2)
     else:
         print(f"Using existing LBCS catalogue {lbcs_catalogue}.")
-        if len(Table.read(lbcs_catalogue)) == 0:
+        if len(Table.read(os.path.join(outdir, lbcs_catalogue))) == 0:
             logging.error(f"LBCS catalogue {lbcs_catalogue} has no sources.")
             raise RuntimeError(f"LBCS catalogue {lbcs_catalogue} has no sources.")
 
@@ -1436,7 +1436,7 @@ def generate_catalogues(
         )
     else:
         print(f"Using existing LoTSS catalogue {lotss_catalogue}.")
-        if len(Table.read(lotss_catalogue)) == 0:
+        if len(Table.read(os.path.join(outdir, lotss_catalogue))) == 0:
             logging.warning(f"LoTSS catalogue {lotss_catalogue} has no sources.")
             if not continue_no_lotss:
                 raise RuntimeError(f"LoTSS catalogue {lotss_catalogue} has no sources.")
